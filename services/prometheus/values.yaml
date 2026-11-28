@@ -228,6 +228,61 @@ additionalPrometheusRulesMap:
               summary: "{{ $labels.app }} metrics endpoint is down"
               description: "Prometheus has not been able to scrape {{ $labels.pod }} ({{ $labels.app }}) for 5 minutes."
               runbook_url: "https://github.com/jyablonski/homelab/blob/main/notes/services/monitoring.md#appmetricstargetdown"
+  # Off-cluster backups (notes/services/backups.md). The tools CronJob has no
+  # HTTP surface, so these use kube-state-metrics Job/CronJob state; Longhorn
+  # volume backups use Longhorn's own metrics. Warning, not critical, while the
+  # cluster runs on the desktop and misses runs when it is off.
+  # TODO(talos): raise to critical after the Talos migration (always-on cluster).
+  backups:
+    groups:
+      - name: backups
+        rules:
+          # Job-level Failed condition, so a retry that later succeeds does
+          # not fire. Covers Runner-triggered manual runs too.
+          - alert: BackupJobFailed
+            expr: kube_job_failed{namespace="apps", job_name=~"tools-postgres-backup-.+", condition="true"} == 1
+            labels:
+              severity: warning
+              source: prometheus
+            annotations:
+              summary: "Backup job {{ $labels.job_name }} failed"
+              description: "{{ $labels.job_name }} exhausted its retries. This PostgreSQL dump did not reach B2."
+              runbook_url: "https://github.com/jyablonski/homelab/blob/main/notes/services/backups.md#backupjobfailed"
+          # Only while the CronJob is scheduled; it is suspended until the
+          # Talos cluster exists (see apps/tools/values.yaml).
+          - alert: PostgresBackupStale
+            expr: |
+              (
+                (
+                  time() - max by (namespace, cronjob) (kube_cronjob_status_last_successful_time{namespace="apps", cronjob="tools-postgres-backup"})
+                ) > 26 * 3600
+                or
+                (
+                  (time() - max by (namespace, cronjob) (kube_cronjob_created{namespace="apps", cronjob="tools-postgres-backup"})) > 26 * 3600
+                  unless on (namespace, cronjob)
+                  kube_cronjob_status_last_successful_time
+                )
+              )
+              and on (namespace, cronjob)
+              max by (namespace, cronjob) (kube_cronjob_spec_suspend{namespace="apps", cronjob="tools-postgres-backup"}) == 0
+            labels:
+              severity: warning
+              source: prometheus
+            annotations:
+              summary: "No successful PostgreSQL backup in over 26 hours"
+              description: "tools-postgres-backup has not completed successfully in the last 26 hours, or has never succeeded."
+              runbook_url: "https://github.com/jyablonski/homelab/blob/main/notes/services/backups.md#postgresbackupstale"
+          # longhorn_backup_state: 0 New, 1 Pending, 2 InProgress, 3 Completed, 4 Error, 5 Unknown.
+          - alert: LonghornBackupFailed
+            expr: longhorn_backup_state == 4
+            for: 5m
+            labels:
+              severity: warning
+              source: prometheus
+            annotations:
+              summary: "Longhorn backup of {{ $labels.volume }} failed"
+              description: "Longhorn backup {{ $labels.backup }} of volume {{ $labels.volume }} is in the Error state."
+              runbook_url: "https://github.com/jyablonski/homelab/blob/main/notes/services/backups.md#longhornbackupfailed"
 
 pushgateway:
   enabled: false

@@ -1,40 +1,51 @@
-# The release is intentionally not wired into Helmfile yet. Once the required
-# tool workload is ready, add scheduled entries under jobs:.
+# Jobs-only release: no Deployment, Service, or ingress.
 deployment:
   enabled: false
 
-jobs: {}
+# BACKUP_S3_ACCESS_KEY_ID, BACKUP_S3_SECRET_ACCESS_KEY, and PGPASSWORD come
+# from secrets.sops.yaml. Keep the bucket and region in sync with the Longhorn
+# backup target in services/longhorn/values.yaml.
+env:
+  PGHOST: postgres.postgres.svc.cluster.local
+  PGPORT: "5432"
+  # TODO: switch to a dedicated backup role (pg_read_all_data) for the
+  # database dumps; pg_dumpall --globals-only still needs superuser to
+  # include role passwords.
+  PGUSER: postgres
+  BACKUP_S3_ENDPOINT: https://s3.us-west-004.backblazeb2.com
+  BACKUP_S3_REGION: us-west-004
 
-# Future PostgreSQL backup job. Before enabling it, create the referenced
-# password Secret in the apps namespace and provide durable /backups storage.
-# env:
-#   PGHOST: "postgres.postgres.svc.cluster.local"
-#   PGPORT: "5432"
-#   PGUSER: "postgres"
-# secretEnv:
-#   - name: PGPASSWORD
-#     secretName: tools-postgres-backup
-#     secretKey: password
-#
-# extraVolumes:
-#   - name: backups
-#     persistentVolumeClaim:
-#       claimName: tools-backups
-# extraVolumeMounts:
-#   - name: backups
-#     mountPath: /backups
-#
-# jobs:
-#   postgres-backup:
-#     enabled: true
-#     suspend: false
-#     schedule: "0 3 * * *"
-#     description: Back up PostgreSQL globals and application databases
-#     command: ["/usr/local/bin/homelab-backup"]
-#     args:
-#       - postgres
-#       - --output-dir
-#       - /backups
-#       - --databases
-#       - postgres,authentik,dagster
-#       - --include-globals
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+jobs:
+  postgres-backup:
+    runnable: true
+    # TODO(talos): set suspend: false once the always-on Talos cluster replaces
+    # desktop K3s; the desktop is usually off at this time. Until then run it
+    # on demand from Runner. PostgresBackupStale stays quiet while suspended.
+    suspend: true
+    # CronJob schedules are UTC: 02:00 PST / 03:00 PDT.
+    schedule: "0 10 * * *"
+    description: Back up PostgreSQL globals and application databases to B2
+    # Each retry gets a fresh pod so failures show up in Job status.
+    restartPolicy: Never
+    backoffLimit: 2
+    # Skip a missed run (desktop was off) rather than firing it hours late.
+    startingDeadlineSeconds: 3600
+    activeDeadlineSeconds: 3600
+    # Failed Jobs drive BackupJobFailed; expiring them clears the alert.
+    ttlSecondsAfterFinished: 86400
+    command: ["/usr/local/bin/homelab-backup"]
+    args:
+      - postgres
+      - --destination
+      - s3://jyablonski-homelab-backups/tools
+      - --databases
+      - postgres,authentik,dagster
+      - --include-globals

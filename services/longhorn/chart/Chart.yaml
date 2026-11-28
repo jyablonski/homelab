@@ -1,0 +1,4 @@
+apiVersion: v2
+name: longhorn-backups
+version: 0.1.0
+description: Longhorn off-cluster backup target credentials, backed-up StorageClass, and recurring backup jobs

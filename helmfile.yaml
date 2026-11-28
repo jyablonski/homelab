@@ -110,7 +110,7 @@ releases:
       - services/home-assistant/values.yaml
     needs:
       - home-automation/mosquitto
-      - longhorn-system/longhorn
+      - longhorn-system/longhorn-backups
       - monitoring/prometheus-operator
 
   - name: mosquitto
@@ -165,6 +165,17 @@ releases:
     values:
       - services/longhorn/values.yaml
     wait: true
+
+  - name: longhorn-backups
+    namespace: longhorn-system
+    labels:
+      bootstrap: infra
+    chart: ./services/longhorn/chart
+    secrets:
+      - services/longhorn/secrets.sops.yaml
+    needs:
+      - longhorn-system/longhorn
+      - monitoring/prometheus-operator
 
   - name: registry
     namespace: registry
@@ -238,6 +249,20 @@ releases:
       - postgres/postgres
       - registry/registry
     wait: true
+
+  - name: tools
+    namespace: apps
+    labels:
+      bootstrap: app
+    chart: ./charts/workload
+    values:
+      - apps/tools/values.yaml
+    secrets:
+      - apps/tools/secrets.sops.yaml
+    needs:
+      - monitoring/prometheus-operator
+      - postgres/postgres
+      - registry/registry
 
   - name: mcp
     namespace: apps

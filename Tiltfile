@@ -17,7 +17,7 @@ load("ext://restart_process", "docker_build_with_restart")
 
 allow_k8s_contexts("default")
 
-APP_NAMES = ["django", "api", "mcp", "runner", "workload-chart-example", "agenda"]
+APP_NAMES = ["django", "api", "mcp", "runner", "workload-chart-example", "agenda", "tools"]
 
 def app_image_ref(name):
     return "registry.home:5000/homelab/%s" % name
@@ -238,3 +238,15 @@ k8s_resource(
         link("http://workload-chart.home/metrics", "Metrics"),
     ],
 )
+
+
+# --- Tools (jobs-only Go app) ------------------------------------------------
+# No long-running pod to live-update: source changes rebuild the image so the
+# next scheduled or Runner-triggered backup Job uses it.
+docker_build(
+    app_image_ref("tools"),
+    "apps/tools",
+    dockerfile="apps/tools/Dockerfile",
+    only=["Dockerfile", "go.mod", "go.sum", "cmd", "pkg"],
+)
+k8s_resource("tools-postgres-backup", new_name="tools")

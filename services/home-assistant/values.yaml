@@ -2,7 +2,10 @@ persistence:
   enabled: true
   accessMode: ReadWriteOnce
   size: 5Gi
-  storageClass: longhorn
+  # Joins the B2 backup group; see services/longhorn/chart (schedules off until Talos).
+  # TODO: add an HA-native backup upload (homelab-backup file) if a restore
+  # drill shows the crash-consistent volume copy corrupts the SQLite recorder.
+  storageClass: longhorn-offsite
 
 controller:
   type: StatefulSet

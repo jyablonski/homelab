@@ -15,6 +15,26 @@ defaultSettings:
 persistence:
   defaultClassReplicaCount: 1
 
+# Off-cluster backups go to Backblaze B2 through its S3 API. The credential
+# Secret, the longhorn-offsite StorageClass, and the RecurringJobs live in the
+# longhorn-backups release (services/longhorn/chart). Keep the bucket and
+# region in sync with that chart's endpoint and apps/tools/values.yaml.
+defaultBackupStore:
+  backupTarget: s3://jyablonski-homelab-backups@us-west-004/longhorn/
+  backupTargetCredentialSecret: longhorn-backup-target
+  # Poll hourly instead of every 5 minutes. Each poll lists and reads backup
+  # metadata, and the B2 free tier caps Class B and C transactions at 2,500/day
+  # each. Polling only discovers backups made elsewhere; this cluster's own
+  # backups show up immediately.
+  pollInterval: "3600"
+
+# The Longhorn ServiceMonitor is rendered by services/longhorn/chart instead:
+# this release installs before prometheus-operator (which needs Longhorn
+# storage), so the ServiceMonitor CRD does not exist yet.
+metrics:
+  serviceMonitor:
+    enabled: false
+
 service:
   ui:
     type: ClusterIP

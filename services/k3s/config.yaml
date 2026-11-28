@@ -2,3 +2,6 @@
 disable:
   - traefik
   - servicelb
+  # K3s 1.37+ bundles Gateway API CRDs plus a ValidatingAdmissionPolicy that
+  # rejects older CRD bundles, which blocks the Traefik chart's own CRDs.
+  - gateway-api-crd
