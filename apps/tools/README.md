@@ -12,16 +12,17 @@ The `pkg/backup` package provides:
 - injectable command execution for testing
 - PostgreSQL logical backups using `pg_dump` and `pg_dumpall`
 - generic file-artifact backups for application-generated archives
+- a filesystem store and an S3-compatible store (Backblaze B2 in production) that streams artifacts without local disk and aborts the upload if the producer fails
 
-The filesystem store is intentionally the only store implemented initially. A remote object-store implementation can be added once the destination is chosen, without changing the PostgreSQL or file backup producers.
+The manifest is written last, so a run is complete only when its `manifest.json` exists. Architecture, B2 setup, and restore steps live in [notes/services/backups.md](../../notes/services/backups.md).
 
 The CLI emits JSON-structured lifecycle logs to stderr using Go's `log/slog`. Logs include the backup kind, run ID, database names, artifact keys, sizes, and failure stages; database credentials are not logged.
 
-Run the current PostgreSQL command locally:
+Run a PostgreSQL backup locally into a directory (use `--destination s3://bucket/prefix` plus `BACKUP_S3_*` env vars for S3):
 
 ```bash
 cd apps/tools
-PGHOST=localhost PGUSER=postgres PGPASSWORD='...' go run ./cmd/homelab-backup postgres
+PGHOST=localhost PGUSER=postgres PGPASSWORD='...' go run ./cmd/homelab-backup postgres --destination ./backups
 ```
 
 Copy an application-generated archive, such as a Home Assistant backup, into the same artifact and manifest format:
@@ -31,7 +32,7 @@ cd apps/tools
 go run ./cmd/homelab-backup file \
   --kind home-assistant \
   --source /config/backups/backup.tar \
-  --output-dir ./backups
+  --destination ./backups
 ```
 
 Longhorn volume backups remain a separate infrastructure concern and should use Longhorn `RecurringJob` resources rather than this module.
@@ -49,4 +50,4 @@ The module pins `gotestsum`, `deadcode`, and `golint` as Go tools in `go.mod`. G
 
 The PostgreSQL integration test uses Testcontainers and runs automatically when Docker is available. It skips locally when Docker is unavailable, but should run in CI where the hosted runner provides Docker.
 
-The application is not currently wired into Helmfile or a Kubernetes CronJob. The placeholder `values.yaml` keeps a future release jobs-only; add scheduled entries after the remote storage target, Secret shape, PVC mounts, retention, and scheduling policy are chosen.
+The `tools` Helmfile release deploys this image as a jobs-only workload chart release. `values.yaml` defines the `postgres-backup` CronJob that writes to B2 (suspended until the Talos cluster; run it on demand from Runner); `secrets.sops.yaml` holds the B2 key and Postgres password.

@@ -1,0 +1,36 @@
+# Credentials for the Longhorn backup target in services/longhorn/values.yaml
+# (defaultBackupStore). Real values come from services/longhorn/secrets.sops.yaml.
+backupTarget:
+  credentialSecretName: longhorn-backup-target
+  # Must match the bucket's region; see notes/services/backups.md.
+  endpoint: https://s3.us-west-004.backblazeb2.com
+  accessKeyId: replace-me
+  secretAccessKey: replace-me
+
+# Volumes provisioned from this class join the recurring backup group below.
+# Only workloads whose state cannot be rebuilt from Git should use it, to keep
+# the bucket inside the B2 free tier.
+storageClass:
+  name: longhorn-offsite
+  # TODO(talos): set to "3" alongside persistence.defaultClassReplicaCount in
+  # services/longhorn/values.yaml.
+  numberOfReplicas: "1"
+  group: offsite
+
+# TODO(talos): set enabled: true once the always-on Talos cluster replaces
+# desktop K3s; until then back volumes up on demand from the Longhorn UI.
+# TODO: revisit retention once real B2 usage is known (free tier is 10 GB).
+recurringJobs:
+  offsite-daily:
+    enabled: false
+    cron: "0 11 * * *"
+    retain: 7
+  offsite-weekly:
+    enabled: false
+    cron: "0 12 * * 0"
+    retain: 4
+
+# Scrapes longhorn-manager (the longhorn-backend Service) for volume and
+# backup metrics, including longhorn_backup_state for LonghornBackupFailed.
+serviceMonitor:
+  enabled: true

@@ -12,7 +12,7 @@ This repo declares a personal K3s homelab in Git. Helmfile is the main source of
 - `Makefile`: primary lifecycle, validation, image, DNS, and SOPS commands.
 - `helmfile.yaml`: all Helm repos and release definitions.
 - `charts/workload/`: local Helm chart for one simple stateless workload.
-- `services/`: service values, SOPS secrets, and the local Postgres chart.
+- `services/`: service values, SOPS secrets, the local Postgres chart, and the local Longhorn backups chart.
 - `notes/services/<service>.md`: service-level architecture, operational runbooks, bootstrap flows, integrations, and troubleshooting; keep these documents under `notes/services/` rather than inside each service configuration directory.
 - `apps/`: app source, Dockerfiles, chart values, and standalone manifests.
 - `scripts/`: bootstrap, DNS, image, chart update, and validation helpers.
@@ -103,7 +103,7 @@ Service configuration lives in `services/`.
 
 - `metallb`: bare-metal LoadBalancer IP assignment.
 - `traefik`: ingress controller.
-- `longhorn`: default persistent storage.
+- `longhorn`: default persistent storage; `longhorn-backups` adds the B2 backup target, the `longhorn-offsite` StorageClass, and recurring backups (see `notes/services/backups.md`).
 - `prometheus`: kube-prometheus-stack (Prometheus, Alertmanager with Slack routing, Grafana, app alert rules).
 - `grafana`: dashboards and SOPS-managed admin secret.
 - `loki`: log aggregation.

@@ -7,7 +7,7 @@ Personal Kubernetes homelab built on [K3s](https://k3s.io/) and managed with [He
 The project is primarily a platform for personal use, experimentation, and learning. It includes:
 
 - Core infrastructure for networking (MetalLB, Traefik), storage (Longhorn), observability (Prometheus, Grafana, and Loki), and DNS (Pi-hole).
-- Home Assistant as the central home-automation hub, with optional Zigbee and Thread support once the radio hardware is present.
+- Home Assistant as the central hub for smart home devices to connect and automate their interactions.
 - Custom applications in `apps/` for automation, personal workflows, and experimentation.
 
 Repository organization:
@@ -71,15 +71,16 @@ Prepared but disabled until the hardware is present:
 
 Self-hosted applications built from `apps/`, pushed to the local registry, and deployed with the `charts/workload` chart.
 
-| App                                                    | Description                                                 |
-| ------------------------------------------------------ | ----------------------------------------------------------- |
-| [API](apps/api/)                                       | REST API app for custom workloads                           |
-| [MCP](apps/mcp/)                                       | Private read-only MCP interface for homelab data and health |
-| [Django](apps/django/)                                 | Database migration tool and admin interface                 |
-| [Runner](apps/runner/)                                 | Internal UI for running approved app-owned jobs             |
-| [Agenda](apps/agenda/)                                 | Next.js app for personal reminders and a daily agenda view  |
-| [Dagster](apps/dagster/)                               | Orchestration for homelab data pipelines                    |
-| [Workload Chart Example](apps/workload-chart-example/) | Deployed reference app using the workload chart             |
+| App                                                    | Description                                                              |
+| ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| [API](apps/api/)                                       | REST API app for custom workloads                                        |
+| [MCP](apps/mcp/)                                       | Private read-only MCP interface for homelab data and health              |
+| [Django](apps/django/)                                 | Database migration tool and admin interface                              |
+| [Runner](apps/runner/)                                 | Internal UI for running approved app-owned jobs                          |
+| [Agenda](apps/agenda/)                                 | Next.js app for personal reminders and a daily agenda view               |
+| [Dagster](apps/dagster/)                               | Orchestration for homelab data pipelines                                 |
+| [Tools](apps/tools/)                                   | PostgreSQL backups to Backblaze B2 (CronJob only; on demand until Talos) |
+| [Workload Chart Example](apps/workload-chart-example/) | Deployed reference app using the workload chart                          |
 
 ## Network Flow
 

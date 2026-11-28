@@ -83,6 +83,7 @@ Not instrumented, on purpose:
 
 - `workload-chart-example`: frozen reference app. It has its own `random_string_api_*` metrics and does not follow the shared schema.
 - `dagster-*`: third-party webserver and daemon with no native Prometheus endpoint. Run failures are visible in the Dagster UI.
+- `tools`: jobs-only release (`homelab-backup` CronJob) with no HTTP surface. Job outcomes come from kube-state-metrics and drive the backup alerts below; it logs JSON lifecycle lines to stderr. See `notes/services/backups.md`.
 
 ## Application logs
 
@@ -146,6 +147,9 @@ sum by (route) (count_over_time({namespace="apps", app="api"} | json | __error__
 | `AppMetricsTargetDown`           | Prometheus | `up{namespace="apps"} == 0`                                                | 5m           | warning  | `services/prometheus/values.yaml`         |
 | `AppHighHttp5xxRateFromLogs`     | Loki       | share of access lines with `status >= 500`, probes and scrapes excluded    | > 5% for 2m  | critical | `services/loki/rules/app-log-alerts.yaml` |
 | `AppUnhandledExceptionsFromLogs` | Loki       | `level="error"` lines with an `exception` field                            | > 0 in 5m    | warning  | `services/loki/rules/app-log-alerts.yaml` |
+| `BackupJobFailed`                | Prometheus | `kube_job_failed` for a `tools-postgres-backup-*` Job                      | any          | warning  | `services/prometheus/values.yaml`         |
+| `PostgresBackupStale`            | Prometheus | time since last scheduled success, or since creation; skipped if suspended | > 26h        | warning  | `services/prometheus/values.yaml`         |
+| `LonghornBackupFailed`           | Prometheus | `longhorn_backup_state == 4` (Error)                                       | 5m           | warning  | `services/prometheus/values.yaml`         |
 
 The default kube-prometheus-stack rules (minus the K3s exclusions above) cover nodes, pods, PVCs, and Prometheus itself.
 
@@ -262,6 +266,10 @@ Prometheus cannot scrape an app pod.
 ### AppUnhandledExceptionsFromLogs
 
 An app logged a traceback. Query `{namespace="apps", app="<app>"} | json | exception != ""`, read the `error` and `exception` fields, and use `request_id` to see the whole request.
+
+### Backup alerts
+
+`BackupJobFailed`, `PostgresBackupStale`, and `LonghornBackupFailed` runbooks live in [backups.md](backups.md#runbooks).
 
 ## Adding a new app or service
 

@@ -1,0 +1,44 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Values.backupTarget.credentialSecretName }}
+  namespace: {{ .Release.Namespace }}
+type: Opaque
+stringData:
+  AWS_ACCESS_KEY_ID: {{ required "backupTarget.accessKeyId is required" .Values.backupTarget.accessKeyId | quote }}
+  AWS_SECRET_ACCESS_KEY: {{ required "backupTarget.secretAccessKey is required" .Values.backupTarget.secretAccessKey | quote }}
+  AWS_ENDPOINTS: {{ required "backupTarget.endpoint is required" .Values.backupTarget.endpoint | quote }}
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: {{ .Values.storageClass.name }}
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+parameters:
+  numberOfReplicas: {{ .Values.storageClass.numberOfReplicas | quote }}
+  staleReplicaTimeout: "30"
+  fsType: ext4
+  dataLocality: disabled
+  recurringJobSelector: {{ list (dict "name" .Values.storageClass.group "isGroup" true) | toJson | quote }}
+{{- range $name := keys .Values.recurringJobs | sortAlpha }}
+{{- $job := index $.Values.recurringJobs $name }}
+{{- if ne $job.enabled false }}
+---
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+spec:
+  task: backup
+  cron: {{ $job.cron | quote }}
+  groups:
+    - {{ $.Values.storageClass.group }}
+  retain: {{ $job.retain }}
+  concurrency: 1
+{{- end }}
+{{- end }}

@@ -1,0 +1,78 @@
+suite: longhorn backups
+templates:
+  - templates/backups.yaml
+tests:
+  - it: should create the backup target credential secret
+    documentIndex: 0
+    asserts:
+      - isKind:
+          of: Secret
+      - equal:
+          path: metadata.name
+          value: longhorn-backup-target
+      - equal:
+          path: stringData.AWS_ENDPOINTS
+          value: https://s3.us-west-004.backblazeb2.com
+      - equal:
+          path: stringData.AWS_ACCESS_KEY_ID
+          value: replace-me
+
+  - it: should fail without backup target credentials
+    set:
+      backupTarget.accessKeyId: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: backupTarget.accessKeyId is required
+
+  - it: should select the offsite recurring job group from the storage class
+    documentIndex: 1
+    asserts:
+      - isKind:
+          of: StorageClass
+      - equal:
+          path: metadata.name
+          value: longhorn-offsite
+      - equal:
+          path: provisioner
+          value: driver.longhorn.io
+      - equal:
+          path: parameters.recurringJobSelector
+          value: '[{"isGroup":true,"name":"offsite"}]'
+
+  - it: should skip disabled recurring jobs
+    asserts:
+      - hasDocuments:
+          count: 2
+
+  - it: should render one backup recurring job per enabled entry, sorted by name
+    set:
+      recurringJobs.offsite-daily.enabled: true
+      recurringJobs.offsite-weekly.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 4
+      - isKind:
+          of: RecurringJob
+        documentIndex: 2
+      - equal:
+          path: metadata.name
+          value: offsite-daily
+        documentIndex: 2
+      - equal:
+          path: spec
+          value:
+            task: backup
+            cron: "0 11 * * *"
+            groups:
+              - offsite
+            retain: 7
+            concurrency: 1
+        documentIndex: 2
+      - equal:
+          path: metadata.name
+          value: offsite-weekly
+        documentIndex: 3
+      - equal:
+          path: spec.retain
+          value: 4
+        documentIndex: 3

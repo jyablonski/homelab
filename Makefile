@@ -1,3 +1,7 @@
+# Pinned so a new K3s release cannot change what `make up` installs
+# (K3s 1.37 started bundling Gateway API CRDs; see services/k3s/config.yaml).
+K3S_VERSION ?= v1.37.2+k3s1
+
 # used to spin a cluster up for the first time
 .PHONY: up
 
@@ -13,7 +17,7 @@ up:
 	@./scripts/run-step.sh "Configuring registry access" -- bash ./scripts/setup-registry-home.sh
 	@./scripts/run-step.sh "Configuring ingress access" -- bash -c 'INGRESS_HOSTS="apps.home authentik.home grafana.home api.home django.home runner.home workload-chart.home agenda.home" bash ./scripts/setup-ingress-home.sh'
 	@./scripts/run-step.sh "Writing K3s config" -- bash -c 'sudo mkdir -p /etc/rancher/k3s && sudo cp services/k3s/config.yaml /etc/rancher/k3s/config.yaml'
-	@./scripts/run-step.sh "Installing K3s" -- bash -c 'curl -sfL https://get.k3s.io | sh -'
+	@./scripts/run-step.sh "Installing K3s" -- bash -c 'curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=$(K3S_VERSION) sh -'
 	@./scripts/run-step.sh "Waiting for K3s startup" -- sleep 10
 	@./scripts/run-step.sh "Configuring kubeconfig" -- bash -c 'mkdir -p ~/.kube && sudo cp /etc/rancher/k3s/k3s.yaml ~/.kube/config && sudo chown "$$(id -un):$$(id -gn)" ~/.kube/config'
 	@echo "Starting cluster services..."
