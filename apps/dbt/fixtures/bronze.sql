@@ -2,7 +2,8 @@ TRUNCATE
     source.events_nba,
     source.events_cs,
     source.events_ufc,
-    source.events_ufc_fighters
+    source.events_ufc_fighters,
+    source.events_google_calendar
 RESTART IDENTITY CASCADE;
 
 INSERT INTO source.events_nba (
@@ -122,5 +123,89 @@ VALUES
         'blue',
         NULL,
         'espn',
+        current_timestamp
+    );
+
+-- One timed event, one all-day event (stored as UTC midnight like ingestion
+-- does), and one soft-deleted row that must not reach silver.
+INSERT INTO source.events_google_calendar (
+    account_email,
+    calendar_id,
+    calendar_summary,
+    source_event_id,
+    source_instance_id,
+    event_name,
+    event_start,
+    event_end,
+    is_all_day,
+    status,
+    transparency,
+    visibility,
+    location,
+    html_link,
+    raw,
+    source,
+    last_seen_at,
+    modified_at
+)
+VALUES
+    (
+        'person@example.test',
+        'primary',
+        'Personal',
+        'cal-timed',
+        'cal-timed',
+        'Dentist',
+        current_timestamp + interval '2 hours',
+        current_timestamp + interval '3 hours',
+        false,
+        'confirmed',
+        'opaque',
+        'default',
+        'Main St Clinic',
+        'https://calendar.example.test/cal-timed',
+        '{}',
+        'google_calendar',
+        current_timestamp,
+        current_timestamp
+    ),
+    (
+        'person@example.test',
+        'primary',
+        'Personal',
+        'cal-all-day',
+        'cal-all-day',
+        'Holiday',
+        current_date::timestamp AT TIME ZONE 'UTC',
+        (current_date + 1)::timestamp AT TIME ZONE 'UTC',
+        true,
+        'confirmed',
+        'transparent',
+        'default',
+        NULL,
+        NULL,
+        '{}',
+        'google_calendar',
+        current_timestamp,
+        current_timestamp
+    ),
+    (
+        'person@example.test',
+        'primary',
+        'Personal',
+        'cal-cancelled',
+        'cal-cancelled',
+        'Removed meeting',
+        current_timestamp + interval '4 hours',
+        current_timestamp + interval '5 hours',
+        false,
+        'cancelled',
+        'opaque',
+        'default',
+        NULL,
+        NULL,
+        '{}',
+        'google_calendar',
+        current_timestamp,
         current_timestamp
     );

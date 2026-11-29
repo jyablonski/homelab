@@ -20,6 +20,7 @@ const sourceBadgeClasses: Record<string, string> = {
   ufc: "bg-red-500/15 text-red-300",
   cs2: "bg-orange-500/15 text-orange-300",
   personal: "bg-emerald-500/15 text-emerald-300",
+  google_calendar: "bg-emerald-500/15 text-emerald-300",
 };
 
 const defaultSourceBadgeClass = "bg-slate-500/15 text-slate-300";

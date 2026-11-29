@@ -18,8 +18,15 @@ storage:
 run_coordinator:
   module: dagster.core.run_coordinator
   class: QueuedRunCoordinator
-  config:
+
+# max_concurrent_runs lives here rather than under run_coordinator because
+# Dagster rejects run-queue limits in both places once `pools` is configured.
+concurrency:
+  runs:
     max_concurrent_runs: 5
+  pools:
+    # Only the dbt assets use a pool; one slot keeps dbt builds from overlapping.
+    default_limit: 1
 
 run_launcher:
   module: dagster_k8s.launcher

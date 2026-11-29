@@ -39,7 +39,7 @@ class AgendaEvent(BaseModel):
 class AgendaFreshness(BaseModel):
     source: str
     last_success_at: datetime | None
-    status: Literal["fresh", "stale", "fetch_failed", "placeholder"]
+    status: Literal["fresh", "stale", "fetch_failed"]
     message: str | None = None
 
 

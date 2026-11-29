@@ -13,6 +13,9 @@ Defaults:
   tag: dev
   registry: registry.home:5000
   namespace: homelab
+
+Environment:
+  IMAGE_REF: full image reference overriding tag/registry/namespace (used by Tilt)
 EOF
 }
 
@@ -35,7 +38,7 @@ fi
 repo_root="$(git rev-parse --show-toplevel)"
 service_dir="$repo_root/apps/$service"
 dockerfile="$service_dir/Dockerfile"
-image_ref="$registry/$namespace/$service:$tag"
+image_ref="${IMAGE_REF:-$registry/$namespace/$service:$tag}"
 
 if [[ ! -d "$service_dir" ]]; then
   echo "error: app directory not found: $service_dir"
@@ -47,6 +50,15 @@ if [[ ! -f "$dockerfile" ]]; then
   exit 1
 fi
 
+# Extra named build contexts for apps whose Dockerfile needs files outside
+# apps/<app>; referenced in the Dockerfile as `COPY --from=<name>`.
+build_context_args=()
+case "$service" in
+  dagster)
+    build_context_args+=(--build-context "dbt=$repo_root/apps/dbt")
+    ;;
+esac
+
 case "$action" in
   build)
     if ! command -v docker >/dev/null 2>&1; then
@@ -54,7 +66,7 @@ case "$action" in
       exit 1
     fi
     echo "Building $image_ref from $service_dir"
-    docker build -t "$image_ref" "$service_dir"
+    docker build ${build_context_args[@]+"${build_context_args[@]}"} -t "$image_ref" "$service_dir"
     ;;
   push)
     if ! command -v docker >/dev/null 2>&1; then
@@ -70,7 +82,7 @@ case "$action" in
       exit 1
     fi
     echo "Building $image_ref from $service_dir"
-    docker build -t "$image_ref" "$service_dir"
+    docker build ${build_context_args[@]+"${build_context_args[@]}"} -t "$image_ref" "$service_dir"
     echo "Pushing $image_ref"
     docker push "$image_ref"
     ;;
