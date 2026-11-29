@@ -9,5 +9,6 @@ from (
     values
     ('nba', 'NBA schedule', 'sports', 'NBA'),
     ('cs2', 'HLTV schedule', 'sports', 'CS2'),
-    ('ufc', 'UFC schedule', 'sports', 'UFC')
+    ('ufc', 'UFC schedule', 'sports', 'UFC'),
+    ('google_calendar', 'Google Calendar', 'calendar', 'Calendar')
 ) as sources (event_source, source_name, category, league)

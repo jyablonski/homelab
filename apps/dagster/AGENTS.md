@@ -106,7 +106,13 @@ An `ImagePullBackOff` or `not found` error means the worker never ran your asset
 
 `entrypoint.sh` waits for the Dagster metadata database by default. The code server sets `DAGSTER_WAIT_FOR_DB=false`; webserver, daemon, and workers require a usable metadata database.
 
-Tilt live-syncs `src/` and restarts Dagster processes, but a run-worker still needs the published registry image described above. Changes to `Dockerfile`, dependency locks, `dagster.yaml`, or deployment configuration require a rebuild/redeploy rather than relying on live sync.
+Tilt live-syncs `src/` and restarts Dagster processes, but a run-worker still needs the published registry image described above. Changes to `Dockerfile`, dependency locks, `dagster.yaml`, deployment configuration, or anything under `apps/dbt` require a rebuild/redeploy rather than relying on live sync.
+
+## dbt integration
+
+The image includes `apps/dbt` through a named `dbt` build context (`scripts/service-image.sh` adds it; Tilt builds through that script) and bakes the parsed dbt manifest at build time. `dbt_config.py` registers the `dbt` resource and `src/dagster_project/defs/assets/transformations/dbt_events.py` registers the dbt assets only when that manifest exists. For local tests, run `uv run dbt deps --project-dir ../dbt --profiles-dir ../dbt` and `uv run dbt parse --project-dir ../dbt --profiles-dir ../dbt` from `apps/dagster` first; CI does the same.
+
+dbt sources map onto the ingestion asset keys (`events_nba`, `events_google_calendar`, ...), so lineage runs from ingestion to `gold/events_obt`. The `dbt_events_automation_sensor` (running by default) rebuilds the dbt assets after any ingestion asset materializes, and the `dbt_events` schedule runs a full build daily at 06:30 Pacific. dbt assets use the `dbt` pool; `dagster.yaml` sets `concurrency.pools.default_limit: 1` so builds never overlap. dbt connects with the same `DB_*` variables the ingestion assets use.
 
 Run the narrowest useful test while iterating, then the app suite when practical:
 

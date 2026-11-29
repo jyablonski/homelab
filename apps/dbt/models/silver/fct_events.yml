@@ -18,6 +18,12 @@ models:
       - name: event_source
       - name: event_title
       - name: starts_at
+        data_tests:
+          - not_null
+      - name: ends_at
+      - name: is_all_day
+        data_tests:
+          - not_null
       - name: event_status
         data_tests:
           - not_null
@@ -29,3 +35,4 @@ models:
                   - completed
                   - postponed
                   - cancelled
+      - name: calendar_name

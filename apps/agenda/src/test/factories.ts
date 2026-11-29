@@ -44,7 +44,7 @@ export function makeAgendaEvent(overrides: Partial<AgendaEvent> = {}): AgendaEve
     title: "Los Angeles Lakers at Golden State Warriors",
     start_at: "2026-07-03T19:30:00-07:00",
     status: "scheduled",
-    metadata: { venue: "Chase Center" },
+    metadata: { location: "Chase Center" },
     ...overrides,
   };
 }

@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths:
       - "apps/dagster/**"
+      - "apps/dbt/**"
       - "apps/django/schema/**"
       - ".github/workflows/dagster.yaml"
   pull_request:
     branches: [main]
     paths:
       - "apps/dagster/**"
+      - "apps/dbt/**"
       - "apps/django/schema/**"
       - ".github/workflows/dagster.yaml"
 
@@ -32,6 +34,7 @@ jobs:
         with:
           sparse-checkout: |
             apps/dagster
+            apps/dbt
             apps/django/schema
 
       - name: Setup uv
@@ -45,6 +48,15 @@ jobs:
       - name: Install Dagster dependencies
         working-directory: apps/dagster
         run: uv sync --locked --dev
+
+      # The Dagster image bakes this manifest; tests load the same dbt assets.
+      - name: Parse dbt project
+        working-directory: apps/dagster
+        env:
+          DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+        run: |
+          uv run dbt deps --project-dir ../dbt --profiles-dir ../dbt
+          uv run dbt parse --project-dir ../dbt --profiles-dir ../dbt
 
       - name: Run tests
         working-directory: apps/dagster

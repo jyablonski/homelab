@@ -46,12 +46,24 @@ COPY --chown=appuser:appuser dagster.yaml workspace.yaml $DAGSTER_HOME/
 COPY --chown=appuser:appuser src/ ./src/
 COPY --chown=appuser:appuser entrypoint.sh ./
 
-# Add a dbt project here (COPY --chown=appuser:appuser dbt/ ./dbt/) to activate
-# the dbt integration in dbt_config.py.
+# apps/dbt arrives as the `dbt` named build context (scripts/service-image.sh,
+# Tiltfile). Copy only project inputs so local target/, logs/, and
+# dbt_packages/ never leak into the image.
+COPY --from=dbt --chown=appuser:appuser \
+    dbt_project.yml profiles.yml packages.yml package-lock.yml ./dbt/
+COPY --from=dbt --chown=appuser:appuser macros/ ./dbt/macros/
+COPY --from=dbt --chown=appuser:appuser models/ ./dbt/models/
 
 RUN chmod +x /app/entrypoint.sh
 
 USER appuser
+
+# Bake dbt packages and target/manifest.json into the image; dbt_config.py only
+# registers dbt assets when the manifest exists. Parsing needs no database.
+ENV DBT_SEND_ANONYMOUS_USAGE_STATS=false
+WORKDIR /app/dbt
+RUN dbt deps && dbt parse --profiles-dir .
+WORKDIR /app
 
 # 4000: gRPC code server, 3000: webserver.
 EXPOSE 4000 3000

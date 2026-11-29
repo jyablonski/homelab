@@ -14,8 +14,9 @@ def test_resolve_project_dir_uses_env_override(monkeypatch, tmp_path: Path):
     assert _resolve_project_dir() == tmp_path
 
 
-def test_resolve_project_dir_returns_none_when_no_project_file(
+def test_resolve_project_dir_skips_override_without_project_file(
     monkeypatch, tmp_path: Path
 ):
     monkeypatch.setenv("DAGSTER_DBT_PROJECT_DIR", str(tmp_path))
-    assert _resolve_project_dir() is None
+    # Falls through to the checkout's sibling apps/dbt project.
+    assert _resolve_project_dir() == Path(__file__).resolve().parents[3] / "dbt"

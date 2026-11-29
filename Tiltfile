@@ -13,7 +13,7 @@
 #   - Django migrations stay manual: the entrypoint only migrates an
 #     uninitialized DB; run `make migrate` to apply new migrations.
 
-load("ext://restart_process", "docker_build_with_restart")
+load("ext://restart_process", "custom_build_with_restart", "docker_build_with_restart")
 
 allow_k8s_contexts("default")
 
@@ -179,11 +179,28 @@ node_app(
 # Three deployments (code server, webserver, daemon) share one image. Build it
 # once; Tilt live-syncs src into every pod using it and restarts each role's
 # process so Dagster reloads already-imported Python modules.
-docker_build_with_restart(
+#
+# docker_build cannot pass named build contexts, so build through
+# scripts/service-image.sh, which adds apps/dbt as the `dbt` context. dbt
+# changes are not live-synced: the baked manifest would go stale, so they
+# trigger a full rebuild instead.
+custom_build_with_restart(
     app_image_ref("dagster"),
-    "apps/dagster",
+    'IMAGE_REF="$EXPECTED_REF" scripts/service-image.sh build dagster',
+    # Only the dbt inputs the Dockerfile copies, so dbt-only tooling files
+    # (pyproject.toml, uv.lock, fixtures) never trigger a rebuild.
+    deps=["apps/dagster"] + [
+        "apps/dbt/%s" % f
+        for f in [
+            "dbt_project.yml",
+            "profiles.yml",
+            "packages.yml",
+            "package-lock.yml",
+            "macros",
+            "models",
+        ]
+    ],
     entrypoint=["/app/entrypoint.sh"],
-    dockerfile="apps/dagster/Dockerfile",
     live_update=[sync("apps/dagster/src", "/app/src")],
     ignore=PYTHON_NON_IMAGE_FILES + [
         "values-common.yaml",

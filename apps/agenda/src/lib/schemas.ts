@@ -86,7 +86,7 @@ export type AgendaEvent = z.infer<typeof agendaEventSchema>;
 const agendaFreshnessSchema = z.object({
   source: z.string(),
   last_success_at: z.string().nullable(),
-  status: z.enum(["fresh", "stale", "fetch_failed", "placeholder"]),
+  status: z.enum(["fresh", "stale", "fetch_failed"]),
   message: z.string().nullable().optional(),
 });
 

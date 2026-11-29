@@ -102,4 +102,6 @@ All current silver and gold models use table materialization. Incremental materi
 
 ## Orchestration
 
-Dagster will invoke this project through `dagster-dbt` after upstream ingestion assets complete. The integration should expose dbt models as downstream Dagster assets and run model builds, tests, and source freshness checks as appropriate for each pipeline.
+Dagster invokes this project through `dagster-dbt` (`apps/dagster/src/dagster_project/defs/assets/transformations/dbt_events.py`). The Dagster image copies this directory through a named `dbt` build context and runs `dbt deps` and `dbt parse` at build time, so model changes reach the cluster only after `make image-build-push SERVICE=dagster`. dbt sources map to the ingestion asset keys, models rebuild automatically after any ingestion asset materializes, and the daily `dbt_events` schedule runs a full `dbt build` as a safety net.
+
+Date-only (all-day) calendar events are anchored to local midnight in the `agenda_timezone` project variable, which must match the API's agenda timezone.

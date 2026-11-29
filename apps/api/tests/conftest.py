@@ -7,6 +7,7 @@ from testcontainers.postgres import PostgresContainer
 
 from config import Settings, get_settings
 from database import Base, get_engine, get_session_factory
+from database_models.events import gold_metadata
 from main import create_app
 
 
@@ -101,6 +102,22 @@ def reminders_table(postgres_settings):
         connection.execute(text("CREATE SCHEMA IF NOT EXISTS source"))
         Base.metadata.drop_all(bind=connection)
         Base.metadata.create_all(bind=connection)
+
+
+@pytest.fixture()
+def events_obt_table(postgres_settings):
+    engine = get_engine(postgres_settings)
+    with engine.begin() as connection:
+        connection.execute(text("CREATE SCHEMA IF NOT EXISTS gold"))
+        gold_metadata.drop_all(bind=connection)
+        gold_metadata.create_all(bind=connection)
+
+
+@pytest.fixture()
+def no_events_obt_table(postgres_settings):
+    engine = get_engine(postgres_settings)
+    with engine.begin() as connection:
+        connection.execute(text("DROP SCHEMA IF EXISTS gold CASCADE"))
 
 
 def _set_env(values: dict[str, str]):

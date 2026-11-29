@@ -25,6 +25,7 @@ select
     sources.league,
     events.event_title as title,
     events.starts_at as start_at,
+    events.ends_at as end_at,
     events.event_status as status,
     jsonb_strip_nulls(
         jsonb_build_object(
@@ -33,6 +34,8 @@ select
             'competition', events.competition_name,
             'maps', events.maps,
             'rating', events.rating,
+            'calendar', events.calendar_name,
+            'all_day', nullif(events.is_all_day, false),
             'participants', participant_metadata.participants
         )
     ) as metadata,

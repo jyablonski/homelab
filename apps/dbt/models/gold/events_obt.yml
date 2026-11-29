@@ -2,7 +2,7 @@ version: 2
 
 models:
   - name: events_obt
-    description: Agenda-ready one-big-table projection of all normalized sports events.
+    description: Agenda-ready one-big-table projection of all normalized sports and calendar events.
     columns:
       - name: id
         description: Stable identifier namespaced by event source.
@@ -16,5 +16,13 @@ models:
         data_tests:
           - not_null
       - name: start_at
+        data_tests:
+          - not_null
+      - name: end_at
+        description: Exclusive end time; null for sources without an end (sports).
       - name: status
       - name: metadata
+      - name: source_modified_at
+        description: Last ingestion write for the source row; drives API freshness.
+        data_tests:
+          - not_null

@@ -13,7 +13,6 @@ const freshnessLabels: Record<AgendaFreshness["status"], string> = {
   fresh: "fresh",
   stale: "stale",
   fetch_failed: "failed",
-  placeholder: "placeholder",
 };
 
 type EventCardProps = {
@@ -25,7 +24,8 @@ export function EventCard({ event, freshness }: EventCardProps) {
   const eventFreshness = findFreshnessForSource(freshness, event.source);
   const isDegraded =
     eventFreshness?.status === "stale" || eventFreshness?.status === "fetch_failed";
-  const venue = typeof event.metadata.venue === "string" ? event.metadata.venue : null;
+  const location =
+    typeof event.metadata.location === "string" ? event.metadata.location : null;
 
   return (
     <div className="rounded-lg border border-border bg-surface p-3">
@@ -51,7 +51,7 @@ export function EventCard({ event, freshness }: EventCardProps) {
 
       <p className="mt-2 text-sm font-medium text-foreground">{event.title}</p>
       <p className="mt-0.5 text-xs text-muted">
-        {venue ?? event.category}
+        {location ?? event.category}
         {isDegraded && eventFreshness?.last_success_at
           ? ` · last ok ${formatRelativeTime(eventFreshness.last_success_at)}`
           : null}
